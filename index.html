@@ -1,0 +1,330 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kuis Penilaian Akhir Mandiri - Perkalian Bilangan Bulat</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Library SheetJS untuk Ekspor Nilai ke Excel (.xlsx) -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: linear-gradient(135deg, #eef2ff 0%, #e0f2fe 50%, #fef9c3 100%);
+            min-height: 100vh;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+        }
+        .option-card:has(input:checked) {
+            border-color: #4f46e5;
+            background-color: #eef2ff;
+            box-shadow: 0 2px 8px rgba(79, 70, 229, 0.15);
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased pb-16">
+
+    <!-- HEADER KUIS -->
+    <header class="bg-gradient-to-r from-indigo-900 via-blue-900 to-sky-800 text-white shadow-xl">
+        <div class="max-w-4xl mx-auto px-4 py-8 sm:px-6">
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div>
+                    <div class="inline-flex items-center gap-2 bg-amber-400/20 border border-amber-300/40 text-amber-200 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-2.5">
+                        <span>🎯</span> Evaluasi Akhir Mandiri • Kelas VII SMP
+                    </div>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+                        Kuis Perkalian <span class="text-amber-300">Bilangan Bulat</span>
+                    </h1>
+                    <p class="mt-1.5 text-sky-100 text-xs sm:text-sm">
+                        Konteks Budaya Nusantara (Luti Gendang • Getuk • Rendang) • 5 Soal Pilihan Ganda
+                    </p>
+                </div>
+                <div class="bg-white/15 px-4 py-3 rounded-2xl border border-white/25 text-center shrink-0">
+                    <div class="text-2xl font-extrabold text-amber-300">5 Soal</div>
+                    <div class="text-[11px] text-sky-100">Nilai Maksimal: 100</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-4 sm:px-6 -mt-5 relative z-10 space-y-6">
+
+        <!-- IDENTITAS PESERTA DIDIK -->
+        <section class="glass-card rounded-3xl p-5 sm:p-6 shadow-lg">
+            <div class="flex items-center justify-between flex-wrap gap-2 mb-4">
+                <h2 class="font-extrabold text-slate-900 text-base sm:text-lg flex items-center gap-2">
+                    <span>👤</span> Identitas Peserta Didik
+                </h2>
+                <button onclick="downloadExcel()" id="btn-excel" class="hidden bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow transition flex items-center gap-1.5">
+                    <span>📥</span> Unduh Rekap Nilai (.xlsx)
+                </button>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Nama Lengkap Siswa <span class="text-rose-500">*</span></label>
+                    <input type="text" id="student-name" placeholder="Ketik nama lengkapmu..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Kelas <span class="text-rose-500">*</span></label>
+                    <input type="text" id="student-class" value="VII - A" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+            </div>
+        </section>
+
+        <!-- WADAH 5 SOAL PILIHAN GANDA -->
+        <section id="quiz-container" class="space-y-5"></section>
+
+        <!-- KOTAK HASIL NILAI AKHIR -->
+        <section id="result-card" class="hidden bg-gradient-to-r from-indigo-950 via-slate-900 to-indigo-900 text-white rounded-3xl p-6 sm:p-8 shadow-2xl border-2 border-amber-400/50">
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-6">
+                <div class="text-center sm:text-left">
+                    <span class="text-xs font-bold uppercase tracking-wider text-amber-300">Hasil Penilaian Akhir Mandiri</span>
+                    <h3 id="res-identity" class="text-base sm:text-lg font-bold text-slate-200 mt-1"></h3>
+                    <div class="flex items-baseline justify-center sm:justify-start gap-3 mt-2">
+                        <span id="res-score" class="text-5xl font-extrabold text-amber-300">0</span>
+                        <span class="text-lg font-bold text-slate-300">/ 100</span>
+                    </div>
+                    <p id="res-detail" class="text-xs sm:text-sm text-emerald-300 font-semibold mt-1"></p>
+                    <p id="res-message" class="text-xs sm:text-sm text-sky-100 mt-2 max-w-xl"></p>
+                </div>
+                <div class="flex flex-col gap-2.5 shrink-0 w-full sm:w-auto">
+                    <button onclick="downloadExcel()" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold py-3 px-5 rounded-xl text-sm transition flex items-center justify-center gap-2">
+                        <span>📥</span> Simpan Nilai ke Excel
+                    </button>
+                    <button onclick="resetQuiz()" class="bg-white/15 hover:bg-white/25 text-white font-bold py-2.5 px-5 rounded-xl text-xs transition">
+                        🔄 Kerjakan Ulang
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- TOMBOL SELESAI -->
+        <div class="flex justify-end">
+            <button onclick="submitQuiz()" id="btn-submit" class="w-full sm:w-auto bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white font-extrabold py-3.5 px-8 rounded-2xl shadow-lg transition flex items-center justify-center gap-2 text-base">
+                <span>✅</span> Selesai &amp; Lihat Nilai Akhir
+            </button>
+        </div>
+
+    </main>
+
+    <!-- NOTIFIKASI TOAST -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white px-5 py-3.5 rounded-2xl shadow-2xl text-sm font-semibold transform translate-y-24 opacity-0 transition-all duration-300 z-50"></div>
+
+    <script>
+        // DATA 5 SOAL OBJEKTIF PERKALIAN BILANGAN BULAT
+        const QUESTIONS = [
+            {
+                badge: "Konteks Luti Gendang (Kepulauan Riau)",
+                question: "1. Sebuah usaha rumahan Luti Gendang mengalami kerugian sebesar Rp4.500 setiap hari karena cuaca hujan. Jika kerugian yang sama terjadi selama 4 hari berturut-turut, bentuk perkalian bilangan bulat dan total hasilnya adalah ...",
+                options: [
+                    "4 × 4.500 = 18.000",
+                    "4 × (−4.500) = −18.000",
+                    "(−4) × (−4.500) = 18.000",
+                    "4 × (−4.500) = 18.000"
+                ],
+                correct: 1,
+                explanation: "Kerugian dinyatakan dengan bilangan negatif (−4.500). Selama 4 hari: 4 × (−4.500) = −18.000 (rugi Rp18.000)."
+            },
+            {
+                badge: "Konsep & Aturan Tanda",
+                question: "2. Perhatikan dua operasi perkalian bilangan bulat berikut:\nP = (−6) × 4   dan   Q = 6 × (−4)\nPernyataan yang paling tepat mengenai hasil dari P dan Q adalah ...",
+                options: [
+                    "Nilai P lebih besar daripada nilai Q",
+                    "Nilai P = −24 sedangkan nilai Q = 24",
+                    "Nilai P dan Q sama-sama bernilai −24",
+                    "Nilai P dan Q sama-sama bernilai 24"
+                ],
+                correct: 2,
+                explanation: "Perkalian dua bilangan bulat yang berbeda tanda selalu menghasilkan bilangan negatif, sehingga P = −24 dan Q = −24 (berlaku sifat komutatif)."
+            },
+            {
+                badge: "Konteks Getuk (Jawa)",
+                question: "3. Pada minggu pertama, penjualan Getuk menghasilkan kenaikan keuntungan sebesar Rp8.000 per hari selama 5 hari. Pada minggu kedua, usaha mengalami penurunan sebesar Rp6.000 per hari selama 4 hari. Selisih hasil usaha antara minggu pertama dan minggu kedua adalah ...",
+                options: [
+                    "Rp16.000",
+                    "Rp24.000",
+                    "Rp40.000",
+                    "Rp64.000"
+                ],
+                correct: 3,
+                explanation: "Minggu pertama = 5 × (+8.000) = +40.000. Minggu kedua = 4 × (−6.000) = −24.000. Selisih = 40.000 − (−24.000) = 40.000 + 24.000 = Rp64.000."
+            },
+            {
+                badge: "Penalaran Kritis (Evaluasi)",
+                question: "4. Raka menyatakan bahwa hasil dari (−7) × (−3) adalah −21 karena perkalian yang melibatkan bilangan negatif selalu menghasilkan bilangan negatif. Evaluasi yang tepat terhadap pernyataan Raka adalah ...",
+                options: [
+                    "Benar, karena tanda negatif tetap dipertahankan pada hasil akhir",
+                    "Benar, karena (−7) lebih kecil daripada (−3)",
+                    "Salah, karena perkalian dua bilangan bertanda sama menghasilkan 21",
+                    "Salah, karena hasil yang benar seharusnya −10"
+                ],
+                correct: 2,
+                explanation: "Pernyataan Raka salah. Perkalian dua bilangan bertanda sama (negatif × negatif) selalu menghasilkan bilangan positif: (−7) × (−3) = +21."
+            },
+            {
+                badge: "Konteks Rendang (Minangkabau)",
+                question: "5. Sebuah usaha keluarga menjual Rendang kemasan. Dalam 3 hari terakhir, usaha mengalami penurunan hasil sebesar Rp12.000 setiap harinya. Jika hari ini hasil usaha kembali meningkat sebesar Rp20.000, kondisi total hasil usaha selama 4 hari tersebut adalah ...",
+                options: [
+                    "Rugi sebesar Rp16.000",
+                    "Untung sebesar Rp16.000",
+                    "Rugi sebesar Rp56.000",
+                    "Untung sebesar Rp8.000"
+                ],
+                correct: 0,
+                explanation: "Total 3 hari terakhir = 3 × (−12.000) = −36.000. Ditambah hari ini (+20.000): −36.000 + 20.000 = −16.000 (masih rugi sebesar Rp16.000)."
+            }
+        ];
+
+        let quizRecords = JSON.parse(localStorage.getItem('kuis_bulat_rekap') || '[]');
+        let isSubmitted = false;
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            setTimeout(() => toast.classList.add('translate-y-24', 'opacity-0'), 3200);
+        }
+
+        function renderQuestions() {
+            const container = document.getElementById('quiz-container');
+            container.innerHTML = QUESTIONS.map((item, idx) => `
+                <div class="glass-card rounded-3xl p-5 sm:p-6 shadow-md">
+                    <span class="inline-block text-[11px] font-bold uppercase tracking-wider bg-indigo-100 text-indigo-800 px-2.5 py-1 rounded-lg mb-2.5">
+                        ${item.badge}
+                    </span>
+                    <p class="font-bold text-slate-900 text-sm sm:text-base whitespace-pre-line leading-relaxed mb-4">
+                        ${item.question}
+                    </p>
+                    <div class="space-y-2.5">
+                        ${item.options.map((opt, oIdx) => `
+                            <label id="opt_${idx}_${oIdx}" class="option-card flex items-center gap-3 p-3.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-indigo-300 cursor-pointer transition text-sm">
+                                <input type="radio" name="q_${idx}" value="${oIdx}" class="w-4 h-4 text-indigo-600 focus:ring-indigo-500">
+                                <span class="font-medium text-slate-800">
+                                    <strong class="text-indigo-700 mr-1">${String.fromCharCode(65 + oIdx)}.</strong> ${opt}
+                                </span>
+                            </label>
+                        `).join('')}
+                    </div>
+                    <div id="fb_${idx}" class="hidden mt-4 p-3.5 rounded-2xl text-xs sm:text-sm font-semibold"></div>
+                </div>
+            `).join('');
+
+            if (quizRecords.length > 0) {
+                document.getElementById('btn-excel').classList.remove('hidden');
+            }
+        }
+
+        function submitQuiz() {
+            if (isSubmitted) {
+                showToast('ℹ️ Kuis sudah dinilai. Klik "Kerjakan Ulang" jika ingin mengulang.');
+                return;
+            }
+
+            const name = document.getElementById('student-name').value.trim();
+            const cls = document.getElementById('student-class').value.trim();
+
+            if (!name) {
+                showToast('⚠️ Silakan isi Nama Lengkap Siswa terlebih dahulu!');
+                document.getElementById('student-name').focus();
+                return;
+            }
+
+            // Pastikan semua 5 soal sudah dipilih
+            for (let i = 0; i < QUESTIONS.length; i++) {
+                const checked = document.querySelector(`input[name="q_${i}"]:checked`);
+                if (!checked) {
+                    showToast(`⚠️ Soal nomor ${i + 1} belum dijawab!`);
+                    return;
+                }
+            }
+
+            let correctCount = 0;
+            let answersLog = [];
+
+            QUESTIONS.forEach((item, i) => {
+                const selectedInput = document.querySelector(`input[name="q_${i}"]:checked`);
+                const chosenIdx = parseInt(selectedInput.value);
+                const isCorrect = chosenIdx === item.correct;
+                if (isCorrect) correctCount++;
+
+                answersLog.push(`${String.fromCharCode(65 + chosenIdx)} (${isCorrect ? 'Benar' : 'Salah'})`);
+
+                // Kunci semua pilihan radio setelah submit
+                document.querySelectorAll(`input[name="q_${i}"]`).forEach(inp => inp.disabled = true);
+
+                // Tandai warna jawaban benar dan salah
+                const chosenLabel = document.getElementById(`opt_${i}_${chosenIdx}`);
+                const correctLabel = document.getElementById(`opt_${i}_${item.correct}`);
+
+                if (isCorrect) {
+                    chosenLabel.classList.add('!border-emerald-500', '!bg-emerald-50');
+                } else {
+                    chosenLabel.classList.add('!border-rose-500', '!bg-rose-50');
+                    correctLabel.classList.add('!border-emerald-500', '!bg-emerald-50');
+                }
+
+                // Tampilkan pembahasan
+                const fb = document.getElementById(`fb_${i}`);
+                fb.className = `mt-4 p-3.5 rounded-2xl text-xs sm:text-sm font-semibold ${isCorrect ? 'bg-emerald-100 text-emerald-950 border border-emerald-300' : 'bg-rose-100 text-rose-950 border border-rose-300'}`;
+                fb.innerHTML = (isCorrect ? '✔ Jawaban Benar! ' : `✘ Kurang Tepat (Kunci: ${String.fromCharCode(65 + item.correct)}). `) + item.explanation;
+            });
+
+            const finalScore = correctCount * 20;
+            isSubmitted = true;
+
+            // Simpan ke rekap lokal untuk Excel
+            quizRecords.push({
+                Waktu: new Date().toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' }),
+                Nama_Siswa: name,
+                Kelas: cls,
+                Benar: `${correctCount} dari 5`,
+                Nilai_Akhir: finalScore,
+                Status: finalScore >= 80 ? 'Tuntas' : 'Perlu Penguatan',
+                Detail_Jawaban: answersLog.join(' | ')
+            });
+            localStorage.setItem('kuis_bulat_rekap', JSON.stringify(quizRecords));
+            document.getElementById('btn-excel').classList.remove('hidden');
+
+            // Tampilkan Kartu Nilai Akhir
+            const resCard = document.getElementById('result-card');
+            resCard.classList.remove('hidden');
+            document.getElementById('res-identity').textContent = `${name} • Kelas ${cls}`;
+            document.getElementById('res-score').textContent = finalScore;
+            document.getElementById('res-detail').textContent = `Jawaban Benar: ${correctCount} dari ${QUESTIONS.length} Soal`;
+            document.getElementById('res-message').textContent = finalScore >= 80
+                ? 'Hebat! Kamu sudah sangat memahami aturan tanda dan penerapan perkalian bilangan bulat.'
+                : 'Terus berlatih! Perhatikan pembahasan pada setiap nomor di atas untuk memahami letak kekeliruanmu.';
+
+            resCard.scrollIntoView({ behavior: 'smooth' });
+            showToast(`🎉 Kuis selesai! Nilai akhir kamu: ${finalScore}`);
+        }
+
+        function resetQuiz() {
+            isSubmitted = false;
+            document.getElementById('result-card').classList.add('hidden');
+            renderQuestions();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showToast('🔄 Kuis telah di-reset.');
+        }
+
+        function downloadExcel() {
+            if (quizRecords.length === 0) {
+                showToast('⚠️ Belum ada data nilai yang tersimpan.');
+                return;
+            }
+            const ws = XLSX.utils.json_to_sheet(quizRecords);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Nilai_Kuis_Bilangan_Bulat');
+            XLSX.writeFile(wb, `Nilai_Kuis_Perkalian_Bulat_${new Date().toISOString().slice(0, 10)}.xlsx`);
+            showToast('📥 File Excel (.xlsx) berhasil diunduh!');
+        }
+
+        window.onload = renderQuestions;
+    </script>
+</body>
+</html>
